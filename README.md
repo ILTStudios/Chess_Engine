@@ -123,3 +123,213 @@ This script includes...
 - A helper function to get the opposite color
 
 A lot of this will make sense later in the other chapters of this repo
+
+
+
+## 2. Features
+My first attempt was a simple flat array where letters represented the Piece type and Color (capital for White)
+
+I then used `Bitboards` to change the entire structure and make move validation a lot easier
+
+I then moved on with `Enumerations + Structures` to make things a lot easier and faster with lookup tables.
+
+Eventually I will add `Magic Bitboards` to make everything as fast as possible.
+
+## 3. Representing the Board
+Let's talk about Board.cpp
+```cpp
+class Board{
+    public:
+        // initialises the board
+        void init(string FEN);
+        //
+
+        // displays the board in terminal 
+        // maybe add a proper GUI too?
+        void display();
+        //
+
+        // make a move, remove, and add pieces
+        void remove_piece(Color color, PieceType type, int square);
+        void add_piece(Color color, PieceType type, int square);
+        void make_move(Move move);
+        //
+
+        // all getter functions
+        PieceType get_piece_type(int square) const;
+        Color get_piece_color(int square) const;
+        uint64_t get_bitboard(Color color, PieceType type) const;
+        uint64_t get_occupancy(Color color);
+        //
+
+        // extra stuff
+        Color side_to_move;
+        uint8_t casteling_rights = 0b1111;
+        int enpassant_square = -1;
+        int halfmove_clock = 0;
+        int fullmove_number = 0;
+        //
+
+    private:
+        uint64_t pieces[2][6] = {};
+        uint64_t occupancy[2] = {};
+
+        uint64_t& bitboard(Color color, PieceType type);
+        const uint64_t& bitboard(Color color, PieceType type) const;
+        
+        void update_occupancy();
+};
+```
+
+This class contains
+- A function to initialise the class
+- A function to display the board
+- Removing and Adding pieces
+- Helper Getter functions
+- Extra Data like half move clocks
+- a 2x6 matrix to track all pieces on board
+- a 2x1 matrix to track all occupancy
+- A helper for getting bitboards and updating occupancy (which we do sometimes)
+
+The Bitboards work like this.
+In a standard start, white pawns line up the entire 2nd rank.
+A 64 square board can be represented as a 64 bit number. And for every pawn, we flip one bit to 1
+8  0 0 0 0 0 0 0 0
+7  0 0 0 0 0 0 0 0
+6  0 0 0 0 0 0 0 0
+5  0 0 0 0 0 0 0 0
+4  0 0 0 0 0 0 0 0
+3  0 0 0 0 0 0 0 0
+2  1 1 1 1 1 1 1 1
+1  0 0 0 0 0 0 0 0
+   A B C D E F G H
+This is a bitboard to represent all pawn positions. We can do the same for all the 5 other pieces that White owns, and a similar copy for the Black. Hence, the 2x6 matrix
+
+Now that we know this, we can dive into the separate functions that `Board.cpp` has.
+
+### Display
+```cpp
+void Board::display(){
+    for (int rank = 7; rank >= 0; rank -= 1)
+    {
+        cout << (rank + 1) << " ";
+
+        for(int file = 0; file < 8; file += 1)
+        {
+            int square = (rank * 8) + file;
+            PieceType type = get_piece_type(square);
+
+            if (type == PieceType::None)
+            {
+                cout << ".";
+            }
+            
+            char piece = PIECE_LETTERS[type];
+            Color color = get_piece_color(square);
+
+            if(color == Color::White){
+                cout << static_cast<char>(toupper(piece));
+            }
+            else{
+                cout << piece;
+            }
+
+            cout << " ";
+        }
+        cout << endl;
+    }
+    cout << "  A B C D E F G H\n\n";    
+}
+```
+This is really easy. It's a simple terminal GUI. We cycle through all 8 ranks, and cout the current rank.
+We then cycle through all 8 files and get the piece type for that square, and use our PieceLetters Lookup table to 
+get the character we wish to output. We finally upper case if it's white and then spew it out.
+
+At the end we cout the convention.
+
+### Init
+This is a bit more involved. A FEN string, contains all information about a chess position.
+rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+
+We use the piece letters (upper case for white) to denote what pieces land at which squares, and for empty squares we say the number in one row. We separate ranks by a /
+We then write the current turn (w or b) and the Castling rights. Which square can be currently attacked under en passant and the halfmove fullmove numbers respectively.
+To initiate the board, we have to extract all that information into our data structures. 
+
+```cpp
+    string placement, turn, castle_rights, enpassant, halfmove, fullmove;
+    stringstream ss(FEN);
+    ss >> placement >> turn >> castle_rights >> enpassant >> halfmove >> fullmove;
+```
+We start by decomposing FEN into separate variables, each of which we tackle one by one.
+```cpp
+    // deal with the clocks first
+    halfmove_clock = stoi(halfmove); fullmove_number = stoi(fullmove);
+    //
+
+    // enpassant square
+    if(enpassant != "-"){
+        int file = enpassant[0] - 'a';
+        int rank = enpassant[1] - '1';
+
+        enpassant_square = rank * 8 + file;
+    }
+    //
+    // castle rights
+    for(char c : castle_rights){
+        switch (c)
+        {
+            case 'K': casteling_rights |= WHITE_KINGSIDE; break;
+            case 'Q': casteling_rights |= WHITE_QUEENSIDE; break;
+            case 'k': casteling_rights |= BLACK_KINGSIDE; break;
+            case 'q': casteling_rights |= BLACK_QUEENSIDE; break;
+        }
+    }
+    //
+
+    // turn
+    side_to_move = (turn == "w") ? Color::White : Color::Black;
+    //
+```
+We convert the string into integers for half move and full move, and we do the same for en passant.
+We can use a switch for castling rights, and simply use an if statement to dictate what side it is to move
+
+```cpp
+
+    // placement
+    int rank = 0; int file = 0;
+    for(char c : placement){
+        // go to the next rank
+        if(c == '/'){
+            rank += 1; file = 0; 
+            continue;
+        }
+        //
+
+        // if 
+        if(isdigit(static_cast<unsigned char>(c))){
+            file += c - '0';
+            continue;
+        }
+        //
+
+        // placement of all the pieces
+        Color color = isupper(static_cast<unsigned char>(c)) ? Color::White : Color::Black; 
+        size_t type = PIECE_LETTERS.find(static_cast<unsigned char>(tolower(static_cast<unsigned char>(c)))); 
+
+        if(type == string::npos) continue;
+
+        int square = (7 - rank) * 8 + file;
+
+        bitboard(color, static_cast<PieceType>(type)) |= (1ULL << square);
+
+        file += 1;
+        // 
+    }
+    //
+
+    update_occupancy();
+```
+We then go through every placement character, if it is `/` we simply move to the next rank
+If the character is empty, we move onto the next
+We figure out the color and piece type by cycling through the letters
+And we adjust the relative bitboard of the piecetype
