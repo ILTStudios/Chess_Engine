@@ -421,3 +421,118 @@ The structure `Move` contains data about our move. Specifically from where to wh
 Castling, as we will see later, is a pain in the ass. So I wrote up a structure for that too that contains all the necessary castle information we need.
 
 ## 05. Move Generation
+This is our first bit of chess programming.
+
+When we get a request for a move from `input.cpp`, we need to figure out if that move is valid or not. The first part of that is figuring out whether that piece is allowed to move like that. 
+Pawns only move up 1, however they can double push on their first go, en passant, and promote.
+Knights move in an L, etc etc
+Each piece has its own set of moves for each square.
+
+We can generate a 64 long list of 64 bit integers, that represents which bits a piece can move to for every square.
+
+```cpp
+#pragma once
+#include <cstdint>
+
+using namespace std;
+
+class MoveSet{
+    public:
+        void init();
+
+        uint64_t knight_moves[64] = {};
+        uint64_t king_moves[64] = {};
+        uint64_t w_pawn_moves[64] = {};
+        uint64_t b_pawn_moves[64] = {};
+        uint64_t w_pawn_captures[64] = {};
+        uint64_t b_pawn_captures[64] = {};
+        uint64_t rook_moves[64] = {};
+        uint64_t bishop_moves[64] = {};
+        uint64_t queen_moves[64] = {};
+
+    private:
+        void init_knight_moves();
+        void init_king_moves();
+        void init_pawn_moves();
+        void init_rook_moves();
+        void init_bishop_moves();
+};
+```
+
+That is the job of `moveset.cpp`
+
+Notice that pawns have a move and capture list, since they occur during fundamentally different situations. Situations that `validator.cpp` will figure out and deal with.
+
+Lets go over something like `uint64_t bishop_moves[64] = {}` first.
+
+```cpp
+void MoveSet::init_bishop_moves(){
+    int rank_offsets[] = {1, 1, -1, -1};
+    int file_offsets[] = {1, -1, 1, -1};
+
+    for(int square = 0; square < 64; square += 1){
+        int rank = square / 8;
+        int file = square % 8;
+
+        uint64_t masks = 0;
+
+        for(int i = 0; i < 4; i += 1){
+            int new_rank = rank + rank_offsets[i];
+            int new_file = file + file_offsets[i];
+
+            while(new_rank >= 0 && new_rank < 8 && new_file >= 0 && new_file < 8){
+                masks |= (1ULL << (new_rank * 8 + new_file));
+                new_rank += rank_offsets[i];
+                new_file += file_offsets[i];
+            }
+        }
+        bishop_moves[square] = masks;
+    }
+}
+```
+For every square, a bishop can move diagonally. We can represent this as a shift of rank and file. 
+Moving NE is +1 in rank and +1 in file, Moving NW is +1 in rank and -1 in file, etc etc
+
+We loop over the entire game board, and we find the square index for rank and file separately.
+We make a new empty mask (which we will populate with all moves possible from that square)
+Then we essentially keep iterating over the rank and file shifts and append the resulting mask to the bishop_moves list.
+Note that the while loop prevents us going off the board. 
+We can do this for all pieces granted that we know their rank and file shift conventions.
+
+However, Pawns are a bit more involved. 
+
+```cpp
+    for(int square = 0; square < 64; square += 1){
+        uint64_t current_square = (1ULL << square);
+
+        uint64_t w_moves = 0;
+        uint64_t w_captures = 0;
+
+        uint64_t b_moves = 0;
+        uint64_t b_captures = 0;
+
+        if(square >= 8 && square < 16){
+            w_moves |= (current_square << 16);
+        }
+        if(square >= 48 && square < 56){
+            b_moves |= (current_square >> 16);
+        }
+
+        w_moves |= (current_square << 8);
+        w_captures |= (current_square & 0xFEFEFEFEFEFEFEFEULL) << 7;
+        w_captures |= (current_square & 0x7F7F7F7F7F7F7F7FULL) << 9;
+        w_pawn_captures[square] = w_captures;
+        w_pawn_moves[square] = w_moves;
+
+        b_moves |= (current_square >> 8);
+        b_captures |= (current_square & 0xFEFEFEFEFEFEFEFEULL) >> 9;
+        b_captures |= (current_square & 0x7F7F7F7F7F7F7F7FULL) >> 7;
+        b_pawn_captures[square] = b_captures;
+        b_pawn_moves[square] = b_moves;
+    }
+}
+```
+
+We basically loop over all 64 squares, if they are at the starting file we allow for double pushes, if not we adjust for normal and captures. Captures are basically just pushing, but one to the side.
+
+## 06. Move Input and Parsing
