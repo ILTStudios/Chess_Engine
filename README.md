@@ -536,3 +536,39 @@ However, Pawns are a bit more involved.
 We basically loop over all 64 squares, if they are at the starting file we allow for double pushes, if not we adjust for normal and captures. Captures are basically just pushing, but one to the side.
 
 ## 06. Move Input and Parsing
+The main crux of `input.h` is 
+```cpp
+bool Input::is_valid_format(const string& input){
+    if(input.length() != 4 && input.length() != (5)){
+        return false;
+    }
+
+    // check if within starting square bound
+    if (input[0] < 'a' || input[0] > 'h')
+        return false;
+
+    if (input[1] < '1' || input[1] > '8')
+        return false;
+
+    // check if within ending square bound
+    if (input[2] < 'a' || input[2] > 'h')
+        return false;
+
+    if (input[3] < '1' || input[3] > '8')
+        return false;
+
+    // check if promotion character is good or not
+    if (input.length() == 5) {
+        char p = input[4];
+
+        if (p != 'q' && p != 'r' && p != 'b' && p != 'n' )
+            return false;
+    }
+
+    return true;
+}
+```
+It ensures that our Inputs are from the board, and to the board (prevents any z16y36) bullshit, and thats it.
+The entire input class can be summed into just that. The program itself is quite trivial to understand.
+
+## 07. Move Validation
