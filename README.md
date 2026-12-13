@@ -31,3 +31,39 @@ To compile and execute, run this in the src directory:
 g++ main.cpp game.cpp board.cpp input.cpp validator.cpp moveset.cpp -o chess
 ```
 and then run chess.exe
+
+## 01. Architecture
+After having taken a look into the src directory, you should have noticed a lot of individual headers. That's because this project has been broken up into several smaller functions to provide coherence and readability. 
+
+We basically want to do the following functions:
+```mermaid
+flowchart TD
+    A["Player enters move"] --> B["Input parses move"]
+    B --> C["Validator classifies move"]
+    C --> D["Validator checks legality"]
+    D --> E{"Valid move?"}
+    E -->|No| A
+    E -->|Yes| F["Board makes move"]
+    F --> G["Switch side to move"]
+    G --> H["Check for game termination"]
+    H --> I["Next turn"]
+```
+
+To facilitate this, I have the following structure
+```mermaid
+flowchart TD
+A["main.cpp"] -> B["Game.cpp"]
+B["Game.cpp"] -> C["Input.cpp"]
+B["Game.cpp"] -> D["Board.cpp"]
+B["Game.cpp"] -> E["Validator.cpp"]
+C["Input.cpp"]
+D["Board.cpp"]
+E["Validator.cpp"]
+F["Moveset.cpp"] -> E["Validator.cpp"]
+```
+
+`main.cpp` is the main entry. It can communicate with the tester.h and will eventually move onto helping me play multiple bots against each other
+
+`game.cpp` runs an entire game and makes sure that `board.cpp` `input.cpp` and `validator.cpp` communicate with each other
+`input.cpp` parses input and serves it to `validator` who will validate the input and pass it to `board.cpp` that will change the game state.
+`moveset.cpp` is a subscript of `validator.cpp` that holds all the movesets
