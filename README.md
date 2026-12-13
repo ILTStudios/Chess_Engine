@@ -372,3 +372,52 @@ If it is a piece, we set its color and type and then use the `|=` operand to set
 We can then update the occupancy bitboards separately.
 
 There are more functions in this script, but we will talk about them later.
+
+## 04. Move Representation
+```cpp
+// enumerations to make validator easier to read
+enum Color : uint8_t {White, Black, NA};
+enum PieceType : uint8_t {Pawn, Knight, Bishop, Rook, Queen, King, None};
+//
+
+// all the types of moves we can make
+enum class MoveType : uint8_t {
+    Normal,
+    DoublePush,
+    Capture,
+    EnPassant,
+    KingSideCastle,
+    QueenSideCastle,
+    Promotion,
+    PromotionCapture
+};
+//
+
+// a structure that contains all information about a move
+struct Move{
+    int from = 0;
+    int to = 0;
+    MoveType type = MoveType::Normal;
+    PieceType promotion  = PieceType::None;
+};
+//
+
+// a structure for all the goddamn castle right information
+struct Castle_Info{
+    int king_start;
+    int king_middle;
+    int king_end;
+    uint64_t required_empty;
+    uint8_t required_right;
+};
+```
+
+`types.h` contains information for our enumerations for Colors and Piecetypes, as well as our structures for Moves and Castling.
+
+First we have to talk about the 8 types of moves in Chess. Each have their own rules and must be set and given to validator before it can dictate if that move is valid.
+
+The structure `Move` contains data about our move. Specifically from where to where we are moving, the type of promotion (if any) and the type of move which is set to Normal as a default.
+
+Castling, as we will see later, is a pain in the ass. So I wrote up a structure for that too that contains all the necessary castle information we need.
+
+## 05. Move Generation
