@@ -52,14 +52,14 @@ flowchart TD
 To facilitate this, I have the following structure
 ```mermaid
 flowchart TD
-A["main.cpp"] -> B["Game.cpp"]
-B["Game.cpp"] -> C["Input.cpp"]
-B["Game.cpp"] -> D["Board.cpp"]
-B["Game.cpp"] -> E["Validator.cpp"]
+A["main.cpp"] --> B["Game.cpp"]
+B["Game.cpp"] --> C["Input.cpp"]
+B["Game.cpp"] --> D["Board.cpp"]
+B["Game.cpp"] --> E["Validator.cpp"]
 C["Input.cpp"]
 D["Board.cpp"]
 E["Validator.cpp"]
-F["Moveset.cpp"] -> E["Validator.cpp"]
+F["Moveset.cpp"] --> E["Validator.cpp"]
 ```
 
 `main.cpp` is the main entry. It can communicate with the tester.h and will eventually move onto helping me play multiple bots against each other
