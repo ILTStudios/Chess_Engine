@@ -86,7 +86,7 @@ That is the convention that chess follows, and that this program follows
 To represent the board, we are using a simple 64 long integer. Which we can convert into a 8x8 grid.
 We then represent each piece with a bitboard.
 For example all starting White Pawns and Black Pawns are
-
+```
 0 0 0 0 0 0 0 0              0 0 0 0 0 0 0 0
 0 0 0 0 0 0 0 0              1 1 1 1 1 1 1 1 
 0 0 0 0 0 0 0 0              0 0 0 0 0 0 0 0 
@@ -95,7 +95,7 @@ For example all starting White Pawns and Black Pawns are
 0 0 0 0 0 0 0 0              0 0 0 0 0 0 0 0 
 1 1 1 1 1 1 1 1              0 0 0 0 0 0 0 0 
 0 0 0 0 0 0 0 0              0 0 0 0 0 0 0 0 
-
+```
 Each full bit (1) represents where a piece is, and we have 12 bitboards like these to represent all 12 pieces. Black and white for each Rook, Bishop, Knight, King, Queen, and Pawn.
 
 ### Bitwise Operations
