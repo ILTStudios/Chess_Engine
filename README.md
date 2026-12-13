@@ -4,18 +4,18 @@ This repo will give you the ideas and lessons necessary to program your own ches
 
 ## Table of Contents
 
-00. [Introduction](#introduction)  
-01. [Architecture](#architecture)  
-02. [Fundamental Concepts](#fundamental-concepts)  
-03. [Board Representation](#board-representation)  
-04. [Move Representation](#move-representation)  
-05. [Move Generation](#move-generation)  
-06. [Move Input](#move-input)  
-07. [Move Validation](#move-validation)  
-08. [Game Management](#game-management)  
-09. [Testing & Perft](#testing--perft)  
-10. [Putting Everything Together](#putting-everything-together)  
-11. [Future Development](#future-development)
+00. [Introduction](##introduction)  
+01. [Architecture](##architecture)  
+02. [Fundamental Concepts](##fundamental-concepts)  
+03. [Board Representation](##board-representation)  
+04. [Move Representation](##move-representation)  
+05. [Move Generation](##move-generation)  
+06. [Move Input](##move-input)  
+07. [Move Validation](##move-validation)  
+08. [Game Management](##game-management)  
+09. [Testing & Perft](##testing--perft)  
+10. [Putting Everything Together](##putting-everything-together)  
+11. [Future Development](##future-development)
 
 ## 00. Introduction
 A Chess Engine is a complex algorithm that allows a computer program to compete in chess. It relies on the computer's speed, and calculation prowess to defeat opponents.
