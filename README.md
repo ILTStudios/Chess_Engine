@@ -572,3 +572,247 @@ It ensures that our Inputs are from the board, and to the board (prevents any z1
 The entire input class can be summed into just that. The program itself is quite trivial to understand.
 
 ## 07. Move Validation
+```cpp
+class Validator{
+    public:
+        MoveType init_move_type(Move move, Board& board); 
+        bool is_valid(Move& move, Board& board);
+        bool is_in_check(Board& board, Color color);
+        bool has_legal_moves(Color color, Board& board);
+        void init();
+    private:
+        MoveSet moveset;
+        bool is_square_attacked(Board& board, Color color, int target);
+};
+```
+My validator class itself isn't too expansive. The function `game.cpp` uses is `bool is_valid(Move& move, Board&board);`. All other functions stem off from this one. The other public functions are because scripts like `game.cpp` (for checkmate / stalemate validation) or `types.cpp` (for finding legal moves) need them.
+
+`MoveType init_move_type(Move move, Board& board)`: Initialises the `MoveSet` class and loads the movesets into validator.
+The other functions are self explanatory in their function.
+
+### Structure of is_valid()
+```mermaid
+flowchart TD
+A["Is that your piece?"] --> B["Is your piece there?"]
+B["Is your piece there?"] --> C["Is that a psuedo legal move?"]
+C["Is that a psuedo legal move?"] --> D["Is that a legal move?"]
+D["Is that a legal move?"] --> E["Legal Move!"]
+E["Legal Move!"]
+```
+
+The first couple checks are quite easy and straight forward. We need to validate that you are 
+1. Moving your own piece
+2. Moving a piece that is on the board
+
+```cpp
+    // Is that your piece?
+    if(board.side_to_move != board.get_piece_color(move.from)){
+        // cout << "\n\nThat is not your piece! Try again: \n";
+        return false;
+    }
+    //
+
+    // is your piece there?
+    if((board.get_occupancy(board.side_to_move) & (1ULL << move.to)) != 0){
+        // cout << "\n\nThere is an ally piece on that square! Try again: \n";
+        return false;
+    }
+```
+
+A Psuedo Legal move is a move that is possible and depends on move types and move sets
+A Legal move is checked by making that Psuedo Legal move and checking whether that leaves you in check or not.
+
+### Psuedo Legal Moves
+This is handled by a switch dependent on the piece type
+```cpp
+switch(board.get_piece_type(move.from)):
+...
+```
+
+Piece types like Knights, Bishops, Rooks, and Queens are relatively easy.
+Aside from Knights, all we need to do is check whether that move is within our movesets, and whether the path to that square index is clear or not.
+
+```cpp
+        case PieceType::Knight:
+            if((moveset.knight_moves[move.from] & (1ULL << move.to)) == 0){
+                // cout << "\n\nInvalid Knight Move! Try again: \n";
+                return false;
+            };
+            break;
+
+        case PieceType::Bishop:
+            if((moveset.bishop_moves[move.from] & (1ULL << move.to)) == 0 || !is_path_clear(move, board)){
+                // cout << "\n\nInvalid Bishop Move! Try again: \n";
+                return false;
+            }
+            break;
+
+        case PieceType::Rook:
+            if((moveset.rook_moves[move.from] & (1ULL << move.to)) == 0 || !is_path_clear(move, board)){
+                // cout << "\n\nInvalid Rook Move! Try again: \n";
+                return false;
+            }
+            break;
+
+        case PieceType::Queen:
+            if((moveset.queen_moves[move.from] & (1ULL << move.to)) == 0 || !is_path_clear(move, board)){
+                // cout << "\n\nInvalid Queen Move! Try again: \n";
+                return false;
+            }
+            break;
+```
+
+This is where a supplementary function `is_path_clear(move, board)` comes in handy.
+
+It calculates the ranks and files we are moving from and to, and then finds the rank and file difference. It then produces a step or shift. Basically instead of hard coding rank and file offsets, we calculate the direction in which we want to travel. (N NE E SE S SW W NW)
+
+We then find the concatenated total occupation bitboard (to check whether we are colliding with any piece while travelling) and move the piece one square by one towards `move.to`. If at any point we collide with a piece, we return false. and the path is declared not clear.
+```cpp
+    int from_rank = move.from / 8, from_file = move.from % 8, to_rank = move.to / 8, to_file = move.to % 8;
+    int rank_diff = to_rank - from_rank, file_diff = to_file - from_file;
+    int rank_step = (rank_diff > 0) - (rank_diff < 0), file_step = (file_diff > 0) - (file_diff < 0);
+    int current_rank = from_rank + rank_step, current_file = from_file + file_step;
+    
+    uint64_t occupied = board.get_occupancy(Color::White) | board.get_occupancy(Color::Black);
+
+    while(current_rank != to_rank || current_file != to_file){
+        int square = current_rank * 8 + current_file;
+
+        if(occupied & (1ULL << square)){
+            // cout << "\n\nPath is not clear! Try again: \n";
+            return false;
+        }; 
+
+        current_rank += rank_step;
+        current_file += file_step;
+    }
+    return true;
+```
+
+The Pawn and King movesets are more difficult due to the special moves En Passant, Promotion, Double Push, and Castling.
+```cpp
+        case PieceType::Pawn:{
+            uint64_t enemy_pieces = board.get_occupancy(opposite(board.side_to_move));
+            uint64_t pawn_moves = (board.side_to_move == Color::White) ? moveset.w_pawn_moves[move.from] : moveset.b_pawn_moves[move.from];
+            uint64_t pawn_captures = (board.side_to_move == Color::White) ? moveset.w_pawn_captures[move.from] : moveset.b_pawn_captures[move.from];
+            
+            // if we are not capturing a piece
+            if(pawn_moves & (1ULL << move.to)){
+                // we can not push / double push a pawn into an occupied square
+                if(occupied & (1ULL << move.to)){
+                    // cout << "\n\nThere is an enemy piece there! Try again: \n";
+                    return false;
+                }
+                // if we are doing a double push, the path must be clear
+                if(abs(move.to - move.from) == 16 && !is_path_clear(move, board)){
+                    // cout << "\n\nThe path isn't clear! Try again: \n";
+                    return false; 
+                }
+            }
+            // if we are capturing a piece
+            else if(pawn_captures & (1ULL << move.to)){
+                // we can not capture empty squares, or ally pieces
+                if(!(enemy_pieces & (1ULL << move.to))){
+                    // if we move into an empty square, only reason can be an en passant
+                    // that square must be an en passant square
+                    if(move.to != board.enpassant_square){
+                        // cout << "\n\nThat is not a valid Enpassant square! Try again: \n";
+                        return false;
+                    }
+                }
+            }
+            
+            // above only check for if pawn moves into a typical pawn attack square
+            // anything else is forbidden
+            else {
+                // cout << "\n\nInvalid Pawn move! Try again: \n";
+                return false;
+            }
+            break;
+        }
+```
+
+For Pawns we ask the following questions.
+- Are we capturing a piece or not?
+- If we aren't, are we doing a double push or not?
+- If we aren't, and doing a double push, is the path clear?
+- If we are, make sure we do not capture empty squares or ally pieces
+- If we are, and it is empty, make sure we are moving into an en passant square
+
+As long as all these questions are answered, we will be fine. Here you can see how enumerations + careful structuring of the `board.h` class helps a lot.
+
+```cpp
+        case PieceType::King:{
+            // make a castle struct and populate it
+            Castle_Info castle{};
+            bool is_castle = false;
+            int side = board.side_to_move == Color::White ? 0 : 1;
+
+            if(move.from == (side == 0 ? 4 : 60)){
+                if(move.to == move.from + 2){
+                    castle = CASTELING_INFO[side][0];
+                    is_castle = true;
+                }
+                if(move.to == move.from - 2){
+                    castle = CASTELING_INFO[side][1];
+                    is_castle = true;
+                }
+            }
+            //
+
+            // if we castle we go through all requirements
+            if(is_castle){
+                // casteling checks
+                // Do we have castling rights?
+                if(!(board.casteling_rights & castle.required_right)){
+                    // cout << "\n\nYou do not have the required castleing right! Try again: \n";
+                    return false;
+                }
+
+                // Are the required squares empty?
+                if(occupied & castle.required_empty){
+                    // cout << "\n\nYou can not castle through occupied squares! Try again: \n";
+                    return false;
+                }
+
+                // Is the king currently in check?
+                if(is_in_check(board, board.side_to_move)){
+                    // cout << "\n\nThe king is in check! Try again: \n";
+                    return false;
+                }
+
+                // Is the king passing through an attacked square?
+                if(is_square_attacked(board, board.side_to_move, castle.king_middle)){
+                    // cout << "\n\nYou can not castle through attacked squares! Try again: \n";
+                    return false;
+                }
+
+                // Is the king's destination attacked?
+                if(is_square_attacked(board, board.side_to_move, castle.king_end)){
+                    // cout << "\n\nThe castle destination square is under attack! Try again: \n";
+                    return false;
+                }
+            }
+            
+            // else we just check if that king can move to that square or not
+            if(!is_castle && !(moveset.king_moves[move.from] & (1ULL << move.to))){
+                // cout << "\n\nInvalid King Move! Try again: \n";
+                return false;
+            }
+            break;
+        }
+```
+
+Similarly for the King, we ask the following questions
+- Are we castling?
+- If so,
+      - Do we have the rights?
+      - Are the squares in between empty?
+      - Is the king in check?
+      - Is the king passing through attacked squares?
+      - Is the destination attacked?
+- If not, is that within our moveset.
+
+This piece requires a couple more functions.
+- `is_in_check()`
+- `is_square_attacked()`
