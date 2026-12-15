@@ -1165,3 +1165,73 @@ We first get all the pieces and loop over them, just like `is_square_attacked()`
 This is pure brute force, and returns true as soon as a move has been found. 
 
 My thought was that a stalemate or checkmate would occur pretty late down in a game, and that return true would occur quite quick. However in complex games, this function can take a long time to finish.
+
+## Perft & Testing
+A common way to check if your game validator works, is through a perft test.
+Basically, we go from the standard position, and check how many moves are possible in the first move. Then we check how many are possible as a second move, so and and so forth. We keeping checking until a depth n.
+
+For a standard game, the results should be something like this,
+### Perft Results
+
+The following positions are used to verify the correctness of the move generator and move validator.
+
+**Starting Position**
+
+FEN:
+```text
+rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+```
+
+| Depth | Expected Nodes |
+|---:|---:|
+| 1 | 20 |
+| 2 | 400 |
+| 3 | 8,902 |
+| 4 | 197,281 |
+| 5 | 4,865,609 |
+| 6 | 119,060,324 |
+| 7 | 3,195,901,860 |
+
+<br>A more concrete test is with the Kiwipete position, whose results look like this.
+
+**Kiwipete**
+
+FEN:
+```text
+r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
+```
+
+| Depth | Expected Nodes |
+|---:|---:|
+| 1 | 48 |
+| 2 | 2,039 |
+| 3 | 97,862 |
+| 4 | 4,085,603 |
+| 5 | 193,690,690 |
+| 6 | 8,031,647,685 |
+
+### `testing.h`
+```cpp
+class Tester{
+    public:
+        void init(Board& board);
+        void divide(int depth);
+        vector<Move> generate_moves();
+        uint64_t perft(int depth);
+
+        void run_perft();
+    private:
+        Board board;
+        Validator validator;
+        Game game;
+};
+```
+My tester needs to run an entire game, and has the following functions.
+`init()` sets up the board, validator, and a new game
+
+`generate_moves()` is a supplementary function for `perft()` and finds the total number of moves for a given position
+
+`perft()` runs the perft test and outputs the table
+
+`divide()` is used to trouble shoot and tells me which position gave how many moves, and helps to find whether your validator is working or not. For example, my first perft test I found that the `board.enpassant` wasn't being set, so `depth = 4` did not output the right `divide()` output.
+
