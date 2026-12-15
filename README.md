@@ -1087,3 +1087,81 @@ We first get our piece type, and set two booleans (whether a capture has occured
 ```
 
 Then the rest of the code speaks for it self. 
+
+## Game Management
+Now, to put all of that together, and run a single game.
+```cpp
+    while (has_ended == false)
+    {
+        // display board
+        board.display();
+
+        // ask for input
+        Move move = input.get_move(board);
+
+        // validate the move
+        if(validator.is_valid(move, board)){
+            // make the move
+            board.make_move(move);
+        }
+
+        // if you are in check and do not have legal moves, the game ends due to stalemate
+        if(!validator.has_legal_moves(board.side_to_move, board) && validator.is_in_check(board, board.side_to_move)){
+            cout << "\n\nThe game has ended due to Checkmate! " << opposite(board.side_to_move) << " has won! \n";
+            has_ended = true;
+        }
+
+        // if you are not in check but have no moves, the game ends due to stalemate
+        if(!validator.has_legal_moves(board.side_to_move, board) && !validator.is_in_check(board, board.side_to_move)){
+            cout << "\n\nThe game has ended due to Stalemate! " << opposite(board.side_to_move) << " has won! \n";
+            has_ended = true;
+        }
+    }
+```
+
+The helper variable `has_ended` helps us know when to stop the game.
+We display the Terminal Board, and then et input. After making sure the move is valid, we do two checks.
+
+A checkmate occurs when:
+- The king is in check
+- There are no more legal moves
+
+A stalemate occurs when:
+- The king is not in check
+- There are no more legal moves
+
+But how do you figure out if there are any legal moves on the board?
+
+### has_legal_moves()
+
+This is by far the most time taking portion of the validator, and exactly where the most returns on investment occur. Decreasing time to check whether a move is legal is what can make a massive difference in the engine part of a chess engine.
+
+```cpp
+    // first we are going to loop over all the color's pieces
+    uint64_t pieces = board.get_occupancy(color);
+
+    while(pieces){
+        // we are checking the most significant bit (piece) first
+        int from = __builtin_ctzll(pieces);
+
+        // we then set to check next piece
+        pieces &= pieces - 1;
+
+        for (int square = 0; square < 64; square += 1)
+        {
+            Move candidate(from, square);
+            if(is_valid(candidate, board)){
+                return true;
+            }  
+        }
+        
+    }
+
+    return false;
+```
+
+We first get all the pieces and loop over them, just like `is_square_attacked()`, and for every square on the board, we check if a candidate move from the original piece we are checking, to that square is possible. 
+
+This is pure brute force, and returns true as soon as a move has been found. 
+
+My thought was that a stalemate or checkmate would occur pretty late down in a game, and that return true would occur quite quick. However in complex games, this function can take a long time to finish.
