@@ -1210,6 +1210,19 @@ r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
 | 5 | 193,690,690 |
 | 6 | 8,031,647,685 |
 
+<br>
+
+### Here are my results for the Kiwipete perft test as of 11.12.2026 as a record. (No Magic Bitboards)
+
+| Depth | Nodes | Time (ms) | Speed (nodes/sec) |
+|:---:|---:|---:|---:|
+| 1 | 48 | 0.138 | 347,574 |
+| 2 | 2,039 | 2.773 | 735,490 |
+| 3 | 97,862 | 119.693 | 817,610 |
+| 4 | 4,085,603 | 7,734.152 | 528,255 |
+
+<br>
+
 ### `testing.h`
 ```cpp
 class Tester{
@@ -1235,3 +1248,76 @@ My tester needs to run an entire game, and has the following functions.
 
 `divide()` is used to trouble shoot and tells me which position gave how many moves, and helps to find whether your validator is working or not. For example, my first perft test I found that the `board.enpassant` wasn't being set, so `depth = 4` did not output the right `divide()` output.
 
+## Putting Everything Together
+```cpp
+int main()
+{
+    Game game;
+    game.init("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    game.run();
+    
+    return 0;
+}
+
+```
+At the highest level, `game.run()` handles everything. 
+
+I think the reason why such complicated problems like **is the king in check?** or **is that square attacked?**  are hard to program in the first place is because of poor management and layout. Without `types.h` or my partition of tasks, this would have easily grown into a much more difficult program. Which it did. Let's look at my first attempt at `has_legal_moves` without `types.h`
+
+```cpp
+// checks whether you have any legal moves (required for checkmate and stalemate check)
+bool Validator::has_legal_moves(const Board &board, int player_turn){
+    uint64_t own_pieces = (player_turn == 1) ? board.get_white_pieces() : board.get_black_pieces();
+    while(own_pieces){
+        int from_square = __builtin_ctzll(own_pieces);
+        for(int to_square = 0; to_square < 64; to_square += 1){
+            if(from_square == to_square) continue; // we are on the same square
+            if(!is_valid(player_turn, from_square, to_square, board)) continue; // that kind of movement is not valid
+            Board temporary_brd = board; // mk a temp board
+            temporary_brd.move_piece(from_square, to_square); // make that move
+                // and move the rook too
+            if ((board.get_piece(1ULL << from_square) == 'K' || board.get_piece(1ULL << from_square) == 'k') && abs(from_square - to_square) == 2) {
+                if (to_square > from_square) temporary_brd.move_piece(from_square + 3, from_square + 1);
+                else temporary_brd.move_piece(from_square - 4, from_square - 1);
+            }
+                //
+            if(!is_in_check(temporary_brd, player_turn)) return true; // if that move does not leave you in check, wallahi you made it and there are legal moves
+        }
+
+        own_pieces &= own_pieces - 1;
+    }
+
+    return false;
+}
+```
+
+If you read through it, you'll notice that the idea is the same. And that there are a lot of comments. I actually spent a long time going through each of my functions and commenting exactly what line did, because I had no idea.
+
+However, now the contrast is so striking. 
+```cpp
+    // first we are going to loop over all the color's pieces
+    uint64_t pieces = board.get_occupancy(color);
+
+    while(pieces){
+        // we are checking the most significant bit (piece) first
+        int from = __builtin_ctzll(pieces);
+
+        // we then set to check next piece
+        pieces &= pieces - 1;
+
+        for (int square = 0; square < 64; square += 1)
+        {
+            Move candidate(from, square);
+            if(is_valid(candidate, board)){
+                return true;
+            }  
+        }
+        
+    }
+
+    return false;
+```
+
+## Future Development
+
+The next part of this project will include a better GUI and a more robust `Input.cpp` to handle the GUI, as well as Magic Bitboards to make `validator.h` just that much faster. I will also actually develop the chess engine part of this engine.
