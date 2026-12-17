@@ -90,7 +90,7 @@ bool Validator::is_square_attacked(Board& board, Color color, int target){
         pieces &= pieces - 1;
 
         PieceType type = board.get_piece_type(square);
-        Move temp_move(square, target);
+        Move temp_move{square, target};
 
         switch(type){
             case PieceType::Pawn:{
@@ -161,7 +161,7 @@ bool Validator::has_legal_moves(Color color, Board& board){
 
         for (int square = 0; square < 64; square += 1)
         {
-            Move candidate(from, square);
+            Move candidate{from, square};
             if(is_valid(candidate, board)){
                 return true;
             }  

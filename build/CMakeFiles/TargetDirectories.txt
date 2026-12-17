@@ -1,0 +1,3 @@
+C:/Users/Owner/OneDrive - TUM/Personal Projects/C++/Chess_Engine/build/CMakeFiles/chess.dir
+C:/Users/Owner/OneDrive - TUM/Personal Projects/C++/Chess_Engine/build/CMakeFiles/edit_cache.dir
+C:/Users/Owner/OneDrive - TUM/Personal Projects/C++/Chess_Engine/build/CMakeFiles/rebuild_cache.dir
