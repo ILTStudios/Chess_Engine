@@ -148,6 +148,14 @@ void run_perft(string FEN)
 // entry
 int main(int argc, char* argv[])
 {
+    cout << "\nChess Engine\n"
+        << "Usage:\n\n"
+        << "  chess.exe play\n"
+        << "  chess.exe load <filename>\n"
+        << "  chess.exe fen \"<FEN>\"\n"
+        << "  chess.exe perft [depth]\n"
+        << "  chess.exe --help\n"
+        << "-----------------------------\n";
     try
     {
         Config config = parse_arguments(argc, argv);
