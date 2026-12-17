@@ -11,10 +11,9 @@ using namespace std;
 class Tester{
     public:
         void init(Board& board);
+        vector<Move> generate_moves(Board& position);
+        uint64_t perft(int depth, Board& position);
         void divide(int depth);
-        vector<Move> generate_moves();
-        uint64_t perft(int depth);
-
         void run_perft();
     private:
         Board board;
