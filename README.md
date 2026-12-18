@@ -26,13 +26,18 @@ The Second Objective of this Project (not completed yet) is to build a program t
 
 Current Limitations are the Terminal GUI (I have yet to build a proper GUI) and the fact that the second objective is not yet complete.
 
-To compile and execute, run this in the src directory:
-```
-g++ main.cpp game.cpp board.cpp input.cpp validator.cpp moveset.cpp -o chess
-```
-and then run chess.exe
+To run, navigate to the build directory and then run chess.exe
 ```
 ./chess.exe
+```
+
+You can also do the following,
+```cpp
+chess.exe play // to play a normal game, same as running chess.exe
+chess.exe load "e2e4 ..." // loads and goes through an entire UCI formatted chess game
+chess.exe fen "rbpnkr/..." // starts a game from a certain FEN position
+chess.exe perft "kiwipete / std / rbpnk..." // runs a perft test from the given FEN position
+chess.exe --help // shows this help table
 ```
 
 ## Architecture
