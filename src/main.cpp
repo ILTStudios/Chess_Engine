@@ -8,15 +8,7 @@ using namespace std;
 #include "chess_game/types.h"
 #include "tester/testing.h"
 
-// int main()
-// {
-//     Game game;
-//     game.init("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-//     game.run();
-    
-//     return 0;
-// }
-
+// an enumeration of the different modes that the main.cpp can act as
 enum class Mode
 {
     PLAY,
@@ -26,6 +18,7 @@ enum class Mode
     HELP
 };
 
+// sturcture of all configuration data we need
 struct Config
 {
     Mode mode = Mode::PLAY;
@@ -35,7 +28,7 @@ struct Config
 };
 
 
-// parsing the arguement
+// in case we need to print the help screen
 void print_help()
 {
     cout << "\nChess Engine\n"
@@ -47,6 +40,7 @@ void print_help()
          << "  chess.exe --help\n\n";
 }
 
+// switch to parse the arguements thrown into the terminal
 Config parse_arguments(int argc, char* argv[])
 {
     Config config;
@@ -110,12 +104,8 @@ void run_game()
 void load_game(const string& filename)
 {
     Game game;
-
-    // Implement this using your Game loading interface.
-    // Example:
-    // game.load(filename);
-    cout << "not finished developing" << endl;
-    game.run();
+    game.init("std");
+    game.load(filename);
 }
 
 void start_from_fen(const string& fen)
@@ -145,7 +135,7 @@ void run_perft(string FEN)
 }
 //
 
-// entry
+// entry with terminal 
 int main(int argc, char* argv[])
 {
     cout << "\nChess Engine\n"
